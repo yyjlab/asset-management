@@ -61,11 +61,19 @@ async function main() {
     await warning.waitFor();
     assert.equal(await warning.count(), 1);
     const track = warning.locator('.global-warning-track');
-    assert.equal(await track.evaluate(e => getComputedStyle(e).animationIterationCount), 'infinite');
-    const start = await track.evaluate(e => getComputedStyle(e).transform);
-    await page.waitForFunction(initial => getComputedStyle(document.querySelector('.global-warning-track')).transform !== initial, start);
+    const assertWarningMoves = async () => {
+      assert.equal(await track.evaluate(e => getComputedStyle(e).animationIterationCount), 'infinite');
+      const start = await track.evaluate(e => e.getBoundingClientRect().left);
+      await page.waitForFunction(initial => Math.abs(document.querySelector('.global-warning-track').getBoundingClientRect().left - initial) > 4, start, { timeout: 2000 });
+    };
+    await warning.hover();
+    await assertWarningMoves();
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    assert.equal(await track.evaluate(e => getComputedStyle(e).animationName), 'none');
+    await assertWarningMoves();
+    await warning.getByRole('button', { name: /暂停滚动/ }).click();
+    await track.waitFor({ state: 'hidden' });
+    await warning.getByRole('button', { name: /继续滚动/ }).click();
+    await assertWarningMoves();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.getByRole('button', { name: '资产', exact: true }).click();
     await page.getByRole('button', { name: '全部资产', exact: true }).click();
@@ -135,7 +143,7 @@ async function main() {
     await page.getByRole('button', { name: '驾驶舱', exact: true }).click();
     assert.equal(await warning.count(), 0);
     assert.deepEqual(errors, []);
-    console.log('PASS global warning: one banner across menus, scrolling, reduced motion, dismissal and narrow layouts. Preparation workflow regression passed.');
+    console.log('PASS global warning: one banner, movement while hovered and with reduced motion, manual pause and resume, dismissal and narrow layouts. Preparation workflow regression passed.');
   } finally { await browser?.close(); await server.httpServer.close(); }
 }
 main().catch(e => { console.error(e); process.exitCode = 1; });

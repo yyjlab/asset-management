@@ -102,6 +102,7 @@ export default function App() {
   const [preparationRecords, setPreparationRecords] = useState<PreparationOverview[] | null>(null)
   const [preparationFilter, setPreparationFilter] = useState<PreparationState | ''>('')
   const [globalWarningDismissed, setGlobalWarningDismissed] = useState(false)
+  const [globalWarningPaused, setGlobalWarningPaused] = useState(false)
   const categoryCreationRef = useRef(false)
   const navigationRevision = useRef(0)
   const dataRevision = useRef(0)
@@ -467,15 +468,18 @@ export default function App() {
 
   const accountName = authUser.displayName || authUser.username
   const globalWarningText = '内部资产信息，请勿对外转发'
+  const globalWarningAction = globalWarningPaused ? '继续滚动' : '暂停滚动'
   const topbar = <>
     <header className="topbar">
       {!globalWarningDismissed && <aside className="global-warning" aria-label="全局警告">
         <WarningIcon />
-        <div className="global-warning-viewport" title={globalWarningText}>
-          <div className="global-warning-track">
-            <span>{globalWarningText}</span><span aria-hidden="true">{globalWarningText}</span>
-          </div>
-        </div>
+        <button type="button" className="global-warning-viewport" title={globalWarningAction}
+          aria-label={`${globalWarningText}。${globalWarningAction}`}
+          onClick={() => setGlobalWarningPaused(paused => !paused)}>
+          {globalWarningPaused ? <span>{globalWarningText}</span> : <span className="global-warning-track" aria-hidden="true">
+            <span>{globalWarningText}</span><span>{globalWarningText}</span>
+          </span>}
+        </button>
         <button type="button" className="global-warning-close" aria-label="关闭全局警告" onClick={() => setGlobalWarningDismissed(true)}>
           <CloseIcon />
         </button>
