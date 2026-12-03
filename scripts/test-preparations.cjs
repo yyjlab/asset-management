@@ -71,8 +71,16 @@ async function main() {
     assert.match(await deviceRows.first().innerText(), /电脑11/);
     assert.match(await deviceRows.filter({ hasText: '维护电脑' }).innerText(), /设备处于维护中/);
     assert.equal(await deviceRows.filter({ hasText: '尚无整备检查记录' }).count(), 0);
+    const warning = page.getByRole('complementary', { name: '整备异常提醒' });
+    await warning.getByText('1 台设备异常待处理', { exact: true }).waitFor();
+    await warning.getByRole('button', { name: '查看异常', exact: true }).click();
+    assert.equal(await page.getByLabel('筛选待处理状态').inputValue(), 'BLOCKED');
+    assert.match(await deviceRows.innerText(), /维护电脑/);
+    await warning.waitFor({ state: 'hidden' });
+    await page.getByLabel('筛选待处理状态').selectOption('');
     await page.getByRole('button', { name: /^可配发/ }).click();
     assert.match(await deviceRows.innerText(), /电脑12/);
+    await warning.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: /^已报废/ }).click();
     assert.match(await deviceRows.innerText(), /已报废显示器/);
     await pendingTab.click();
@@ -80,6 +88,7 @@ async function main() {
       await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
       await page.setViewportSize({ width, height: 900 });
       assert.equal(await page.locator('.preparation-page').evaluate(e => e.scrollWidth <= e.clientWidth + 1), true, `list fits ${theme}/${width}`);
+      assert.equal(await warning.evaluate(e => e.scrollWidth <= e.clientWidth + 1), true, `warning fits ${theme}/${width}`);
       assert.equal(await deviceRows.first().getByRole('button', { name: '开始检查', exact: true }).isVisible(), true);
       if (width <= 768) await page.waitForFunction(() => document.querySelector('.asset-nav-parent')?.getAttribute('aria-expanded') === 'false');
     }
@@ -87,11 +96,15 @@ async function main() {
     const search = page.getByLabel('搜索设备或原领用人');
     await search.fill(loaned.assetTag);
     await page.getByText('暂无符合条件的设备', { exact: true }).waitFor();
+    await warning.waitFor({ state: 'hidden' });
     Object.assign(loaned, { checkedOut: false, status, assignedTo: null, version: 1 });
     records = records.map(r => r.assetId === loaned.id ? { ...r, assetVersion: 1, version: 0, state: 'PENDING', reason: '归还后尚未整备', previousHolder: '领用员工' } : r);
     await page.getByRole('button', { name: '刷新', exact: true }).click();
     await deviceRows.filter({ hasText: '电脑13' }).waitFor();
     await page.getByRole('button', { name: '清除搜索', exact: true }).click();
+    await warning.getByRole('button', { name: '关闭整备异常提醒', exact: true }).click();
+    await warning.waitFor({ state: 'hidden' });
+    assert.equal(await deviceRows.count(), 4);
     await page.getByLabel('筛选待处理状态').selectOption('PENDING');
     assert.equal(await deviceRows.count(), 2);
     await deviceRows.filter({ hasText: '电脑11' }).getByRole('button', { name: '开始检查' }).click();
