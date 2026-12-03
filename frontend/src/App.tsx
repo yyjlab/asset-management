@@ -10,7 +10,7 @@ import { AssetForm } from './components/AssetForm'
 import { AssetTable } from './components/AssetTable'
 import { MoonIcon, SunIcon } from './components/Icons'
 import { LookupModal } from './components/LookupModal'
-import { ArchiveIcon, BoxesIcon, CheckIcon, ChevronIcon, CloseIcon, LogoutIcon, PlusIcon, ReturnIcon, SearchIcon, UserIcon, WrenchIcon } from './components/Icons'
+import { ArchiveIcon, BoxesIcon, CheckIcon, ChevronIcon, CloseIcon, LogoutIcon, PlusIcon, ReturnIcon, SearchIcon, UserIcon, WarningIcon, WrenchIcon } from './components/Icons'
 import { Sidebar } from './components/Sidebar'
 import { RegistrationRoster } from './components/RegistrationRoster'
 import type { AppSection } from './components/Sidebar'
@@ -101,6 +101,7 @@ export default function App() {
   const [creatingGroup, setCreatingGroup] = useState(false)
   const [preparationRecords, setPreparationRecords] = useState<PreparationOverview[] | null>(null)
   const [preparationFilter, setPreparationFilter] = useState<PreparationState | ''>('')
+  const [globalWarningDismissed, setGlobalWarningDismissed] = useState(false)
   const categoryCreationRef = useRef(false)
   const navigationRevision = useRef(0)
   const dataRevision = useRef(0)
@@ -465,8 +466,20 @@ export default function App() {
   }
 
   const accountName = authUser.displayName || authUser.username
+  const globalWarningText = '内部资产信息，请勿对外转发'
   const topbar = <>
     <header className="topbar">
+      {!globalWarningDismissed && <aside className="global-warning" aria-label="全局警告">
+        <WarningIcon />
+        <div className="global-warning-viewport" title={globalWarningText}>
+          <div className="global-warning-track">
+            <span>{globalWarningText}</span><span aria-hidden="true">{globalWarningText}</span>
+          </div>
+        </div>
+        <button type="button" className="global-warning-close" aria-label="关闭全局警告" onClick={() => setGlobalWarningDismissed(true)}>
+          <CloseIcon />
+        </button>
+      </aside>}
       <div className="topbar-actions"><button type="button" className="theme-toggle" aria-label={theme === 'light' ? '切换为暗色' : '切换为亮色'} title={theme === 'light' ? '切换为暗色' : '切换为亮色'} onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <MoonIcon /> : <SunIcon />}</button><button className="avatar avatar-button" aria-label="设置我的头像" title="设置我的头像" onClick={() => setAvatarEditorOpen(true)}>{authUser.hasAvatar ? <img src={`/api/users/${authUser.id}/avatar?v=${avatarRevision}`} alt="我的头像" /> : accountName.slice(0, 1).toUpperCase()}</button><div className="account-summary"><strong>{accountName}</strong></div><button className="logout-button" aria-label="退出登录" title="退出登录" onClick={() => void logout()}><LogoutIcon /></button></div>
     </header>
     {avatarEditorOpen && <AvatarEditor user={authUser} revision={avatarRevision} busy={avatarSaving} onClose={() => !avatarSaving && setAvatarEditorOpen(false)} onUpload={uploadAvatar} onDelete={deleteMyAvatar} onError={(message) => notify(message, 'error')} />}

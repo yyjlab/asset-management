@@ -6,7 +6,7 @@ import type { PreparationCheck, PreparationDetail, PreparationOverview, Preparat
 import { PreparationBadge } from './PreparationBadge'
 import { KnownDefectDetails } from './KnownDefects'
 import { ConfirmDialog } from './ConfirmDialog'
-import { ArchiveIcon, CheckIcon, ChevronIcon, ClipboardIcon, CloseIcon, RefreshIcon, SearchIcon, WarningIcon } from './Icons'
+import { ArchiveIcon, CheckIcon, ChevronIcon, ClipboardIcon, CloseIcon, RefreshIcon, SearchIcon } from './Icons'
 import './PreparationPage.css'
 
 interface Props {
@@ -40,12 +40,9 @@ export function PreparationPage({ assets, records, initialAssetId, canManage, on
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState<string | null>(null)
-  const [warningDismissed, setWarningDismissed] = useState(false)
   const revision = useRef(0)
   const mutation = useRef(false)
   const searchInput = useRef<HTMLInputElement>(null)
-  const statusSelect = useRef<HTMLSelectElement>(null)
-  const refreshButton = useRef<HTMLButtonElement>(null)
   const selectedAsset = assets.find(asset => asset.id === selectedId)
   const install = (id: number, detail: PreparationDetail) => {
     setSelectedId(id); setSelected(detail); setNote(detail.note || '')
@@ -96,27 +93,13 @@ export function PreparationPage({ assets, records, initialAssetId, canManage, on
     : groups[section]
   const activeSection = sections.find(item => item.id === section)!
   const filtering = Boolean(searchTerm || (section === 'pending' && statusFilter))
-  const abnormalCount = groups.pending.filter(row => row.value.state === 'BLOCKED').length
-  const showWarning = selectedId === null && section === 'pending' && !statusFilter && !warningDismissed && abnormalCount > 0
 
   return <section className="preparation-page">
     <header className="preparation-header preparation-title">
       <h2>整备清单</h2>
-      {showWarning && <aside className="preparation-warning" aria-label="整备异常提醒">
-        <WarningIcon />
-        <span role="status">{abnormalCount} 台设备异常待处理</span>
-        <button type="button" className="preparation-warning-action" onClick={() => {
-          setStatusFilter('BLOCKED')
-          statusSelect.current?.focus()
-        }}>查看异常</button>
-        <button type="button" className="preparation-warning-close" aria-label="关闭整备异常提醒" onClick={() => {
-          setWarningDismissed(true)
-          refreshButton.current?.focus()
-        }}><CloseIcon /></button>
-      </aside>}
       <div className="preparation-actions">
         {selectedId !== null && <button type="button" className="button ghost" disabled={busy} onClick={() => { revision.current++; setSelectedId(null); setSelected(null); setError('') }}>返回清单</button>}
-        <button ref={refreshButton} type="button" className="button ghost" disabled={busy || refreshing} onClick={() => void refresh()}><RefreshIcon />{refreshing ? '刷新中…' : '刷新'}</button>
+        <button type="button" className="button ghost" disabled={busy || refreshing} onClick={() => void refresh()}><RefreshIcon />{refreshing ? '刷新中…' : '刷新'}</button>
       </div>
     </header>
     {error && <p className="preparation-error" role="alert">{error}</p>}
@@ -148,7 +131,7 @@ export function PreparationPage({ assets, records, initialAssetId, canManage, on
               placeholder="搜索编号、名称、型号、位置或原领用人" />
             {search && <button type="button" aria-label="清除搜索" className="preparation-clear" onClick={() => { setSearch(''); searchInput.current?.focus() }}><CloseIcon /></button>}
           </div>
-          {section === 'pending' && <select ref={statusSelect} className="preparation-filter" aria-label="筛选待处理状态" value={statusFilter}
+          {section === 'pending' && <select className="preparation-filter" aria-label="筛选待处理状态" value={statusFilter}
             onChange={event => setStatusFilter(event.target.value as PreparationState | '')}>
             <option value="">全部待处理</option>
             {pendingOrder.map(state =>
